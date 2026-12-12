@@ -1,0 +1,15 @@
+---
+- name: Install Docker
+  ansible.builtin.include_tasks: docker.yml
+
+- name: Set up demo application files
+  ansible.builtin.include_tasks: demo.yml
+
+- name: Create GitLab project and push code
+  ansible.builtin.include_tasks: gitlab.yml
+
+- name: Configure Promtail
+  ansible.builtin.include_tasks: promtail.yml
+
+- name: Configure firewall
+  ansible.builtin.include_tasks: firewall.yml

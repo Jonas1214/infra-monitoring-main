@@ -1,0 +1,17 @@
+---
+# ── Demo application ───────────────────────────────────────────────────────────
+
+demo_app_dir: /opt/demo-app
+demo_app_user: packer
+demo_app_port: '8081'
+
+# ── GitLab ─────────────────────────────────────────────────────────────────────
+
+gitlab_ip: ""
+gitlab_root_password: ""
+
+# ── Firewall ───────────────────────────────────────────────────────────────────
+
+ufw_allowed_ports:
+  - { port: '22',   proto: 'tcp' }   # SSH
+  - { port: '8081', proto: 'tcp' }   # Demo app

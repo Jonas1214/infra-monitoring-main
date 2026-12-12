@@ -1,0 +1,31 @@
+---
+# ── Node Exporter ──────────────────────────────────────────────────────────────
+
+node_exporter_version: "1.8.1"
+node_exporter_download_url: "https://github.com/prometheus/node_exporter/releases/download/v{{ node_exporter_version }}"
+node_exporter_download_file: "node_exporter-{{ node_exporter_version }}.linux-amd64.tar.gz"
+
+# ── Promtail ───────────────────────────────────────────────────────────────────
+
+promtail_version: "3.0.0"
+promtail_download_url: "https://github.com/grafana/loki/releases/download/v{{ promtail_version }}/promtail-linux-amd64.zip"
+
+# loki_ip, vm_role, and promtail_host_label are supplied as Packer extra-vars; define safe defaults here
+loki_ip: ""
+vm_role: ""
+promtail_host_label: ""  # when empty, the template falls back to vm_role
+
+# ── Firewall ───────────────────────────────────────────────────────────────────
+
+ufw_allowed_ports:
+  - { port: '22',   proto: 'tcp' }   # SSH
+  - { port: '9100', proto: 'tcp' }   # Node Exporter
+  - { port: '9080', proto: 'tcp' }   # Promtail
+
+# ── /etc/hosts entries ─────────────────────────────────────────────────────────
+
+hosts_entries:
+  - "192.168.18.129  gitlab-server"
+  - "192.168.18.130  gitlab-runner"
+  - "192.168.18.131 application-host"
+  - "192.168.18.132  monitoring-host"

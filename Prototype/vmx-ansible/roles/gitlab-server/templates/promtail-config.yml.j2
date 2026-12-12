@@ -1,0 +1,86 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://{{ loki_ip }}:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: system
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: system-logs
+          host: gitlab-server
+          __path__: /var/log/{syslog,auth.log,kern.log,dpkg.log}
+
+  # GitLab structured JSON logs
+  # Covers production_json, api_json, exceptions_json, application_json,
+  # audit_json, auth_json, graphql_json, git_json, web_exporter.log, etc.
+  - job_name: gitlab-rails-json
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: gitlab-rails-json
+          host: gitlab-server
+          __path__: /var/log/gitlab/gitlab-rails/*_json.log
+
+    pipeline_stages:
+      - json:
+          expressions:
+            ts: time
+            severity: severity
+            status: status
+            method: method
+      - labels:
+          severity:
+          status:
+          method:
+      - timestamp:
+          source: ts
+          format: RFC3339Nano
+          fallback_formats: [RFC3339]
+          action_on_failure: skip
+
+  # Web Exporter access log (meta-monitoring) ──
+  - job_name: gitlab-web-exporter-access
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: gitlab-web-exporter-access
+          host: gitlab-server
+          __path__: /var/log/gitlab/gitlab-rails/web_exporter.log
+
+  # Runit-supervised service logs (current files) ──
+  # Covers puma, workhorse, gitaly, sidekiq, postgresql, redis, nginx, etc.
+  - job_name: gitlab-svlogs
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: gitlab-svlogs
+          host: gitlab-server
+          __path__: /var/log/gitlab/*/current
+
+    pipeline_stages:
+      # Extract service name from path: /var/log/gitlab/<service>/current
+      - regex:
+          source: filename
+          expression: '/var/log/gitlab/(?P<service>[^/]+)/current$'
+      - labels:
+          service:
+      # Try JSON parse — succeeds for workhorse/gitaly, fails silently for puma/nginx
+      - json:
+          expressions:
+            ts: time
+            level: level
+            status: status
+      - labels:
+          level:
+      - timestamp:
+          source: ts
+          format: RFC3339Nano
+          fallback_formats: [RFC3339, UnixMs]
+          action_on_failure: skip

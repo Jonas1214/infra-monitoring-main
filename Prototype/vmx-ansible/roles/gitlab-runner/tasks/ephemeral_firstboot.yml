@@ -1,0 +1,43 @@
+---
+# tasks/ephemeral_firstboot.yml
+# Deploys a first-boot service that gives each ephemeral runner clone a unique
+# runtime identity (derived from its MAC address) so that multiple simultaneous
+# instances are distinguishable in both Loki and GitLab.
+
+- name: Install curl, stress-ng and sshpass
+  ansible.builtin.apt:
+    name:
+      - curl
+      - stress-ng
+      - sshpass
+    state: present
+
+- name: Deploy runner-firstboot.sh
+  ansible.builtin.template:
+    src: runner-firstboot.sh.j2
+    dest: /usr/local/bin/runner-firstboot.sh
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Deploy runner-deregister.sh
+  ansible.builtin.template:
+    src: runner-deregister.sh.j2
+    dest: /usr/local/bin/runner-deregister.sh
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Deploy runner-firstboot systemd service
+  ansible.builtin.copy:
+    src: runner-firstboot.service
+    dest: /etc/systemd/system/runner-firstboot.service
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Enable runner-firstboot service
+  ansible.builtin.systemd:
+    name: runner-firstboot
+    enabled: true
+    daemon_reload: true

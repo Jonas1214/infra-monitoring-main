@@ -1,0 +1,22 @@
+Line limit: 1000
+Total bytes processed: "12.2  kB"
+Common labels: {"filename":"/var/log/gitlab/puma/current","host":"gitlab-server","job":"gitlab-svlogs","service":"puma","service_name":"puma"}
+
+
+1777292175910	2026-04-27T12:16:15.910Z	2026-04-27_12:16:15.80148 {"timestamp":"2026-04-27T12:16:15.801Z","pid":132168,"message":"Use Ctrl-C to stop"}
+1777292175910	2026-04-27T12:16:15.910Z	2026-04-27_12:16:15.80140 {"timestamp":"2026-04-27T12:16:15.801Z","pid":132168,"message":"! #\u003cThread:0x00007dbda6cb4648 /opt/gitlab/embedded/lib/ruby/gems/3.3.0/gems/sentry-ruby-5.23.0/lib/sentry/threaded_periodic_worker.rb:18 sleep\u003e - /opt/gitlab/embedded/lib/ruby/gems/3.3.0/gems/sentry-ruby-5.23.0/lib/sentry/threaded_periodic_worker.rb:20:in `sleep'"}
+1777292175910	2026-04-27T12:16:15.910Z	2026-04-27_12:16:15.80136 {"timestamp":"2026-04-27T12:16:15.801Z","pid":132168,"message":"! #\u003cThread:0x00007dbda6ff3f98 /opt/gitlab/embedded/lib/ruby/gems/3.3.0/gems/rack-timeout-0.7.0/lib/rack/timeout/support/scheduler.rb:72 sleep\u003e - /opt/gitlab/embedded/lib/ruby/gems/3.3.0/gems/rack-timeout-0.7.0/lib/rack/timeout/support/scheduler.rb:90:in `sleep'"}
+1777292175910	2026-04-27T12:16:15.910Z	2026-04-27_12:16:15.80130 {"timestamp":"2026-04-27T12:16:15.801Z","pid":132168,"message":"! WARNING: Detected 2 Thread(s) started in app boot:"}
+1777292175910	2026-04-27T12:16:15.910Z	2026-04-27_12:16:15.80127 {"timestamp":"2026-04-27T12:16:15.801Z","pid":132168,"message":"* Listening on http://127.0.0.1:8080"}
+1777292175910	2026-04-27T12:16:15.910Z	2026-04-27_12:16:15.80100 {"timestamp":"2026-04-27T12:16:15.800Z","pid":132168,"message":"* Listening on unix:///var/opt/gitlab/gitlab-rails/sockets/gitlab.socket"}
+1777292150842	2026-04-27T12:15:50.842Z	2026-04-27_12:15:50.62517 {"timestamp":"2026-04-27T12:15:50.625Z","pid":132168,"message":"* Preloading application"}
+1777292150842	2026-04-27T12:15:50.842Z	2026-04-27_12:15:50.62516 {"timestamp":"2026-04-27T12:15:50.625Z","pid":132168,"message":"*     Restarts: (✔) hot (✖) phased (✖) refork"}
+1777292150842	2026-04-27T12:15:50.842Z	2026-04-27_12:15:50.62516 {"timestamp":"2026-04-27T12:15:50.625Z","pid":132168,"message":"*      Workers: 4"}
+1777292150842	2026-04-27T12:15:50.842Z	2026-04-27_12:15:50.62515 {"timestamp":"2026-04-27T12:15:50.625Z","pid":132168,"message":"*   Master PID: 132168"}
+1777292150842	2026-04-27T12:15:50.842Z	2026-04-27_12:15:50.62515 {"timestamp":"2026-04-27T12:15:50.625Z","pid":132168,"message":"*  Environment: production"}
+1777292150842	2026-04-27T12:15:50.842Z	2026-04-27_12:15:50.62515 {"timestamp":"2026-04-27T12:15:50.625Z","pid":132168,"message":"*  Max threads: 4"}
+1777292150842	2026-04-27T12:15:50.842Z	2026-04-27_12:15:50.62514 {"timestamp":"2026-04-27T12:15:50.625Z","pid":132168,"message":"*  Min threads: 4"}
+1777292150842	2026-04-27T12:15:50.842Z	2026-04-27_12:15:50.62514 {"timestamp":"2026-04-27T12:15:50.625Z","pid":132168,"message":"* Ruby version: ruby 3.3.10 (2025-10-23 revision 343ea05002) [x86_64-linux]"}
+1777292150842	2026-04-27T12:15:50.842Z	2026-04-27_12:15:50.62514 {"timestamp":"2026-04-27T12:15:50.625Z","pid":132168,"message":"* Puma version: 7.2.0 (\"On The Corner\")"}
+1777292150842	2026-04-27T12:15:50.842Z	2026-04-27_12:15:50.62511 {"timestamp":"2026-04-27T12:15:50.619Z","pid":132168,"message":"Puma starting in cluster mode..."}
+1777291987373	2026-04-27T12:13:07.373Z	2026-04-27_12:13:07.14938 Received TERM from runit, sending to process group (-PID)

@@ -1,0 +1,4 @@
+---
+timesync_packages:
+  - open-vm-tools
+  - chrony

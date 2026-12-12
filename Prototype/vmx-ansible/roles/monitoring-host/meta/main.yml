@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: monitoring_host
+  description: Deploy a Docker-based monitoring stack (Prometheus, Grafana, Loki, Alertmanager)
+  license: MIT
+  min_ansible_version: "2.10"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+  galaxy_tags:
+    - monitoring
+    - prometheus
+    - grafana
+    - loki
+    - docker
+
+dependencies: []

@@ -1,0 +1,60 @@
+---
+- name: Enable Prometheus monitoring
+  ansible.builtin.lineinfile:
+    path: /etc/gitlab/gitlab.rb
+    regexp: "^prometheus_monitoring\\['enable'\\]"
+    line: "prometheus_monitoring['enable'] = true"
+    create: yes
+
+- name: Disable bundled node-exporter (standalone node-exporter on port 9100 already covers OS metrics)
+  ansible.builtin.lineinfile:
+    path: /etc/gitlab/gitlab.rb
+    regexp: "^node_exporter\\['enable'\\]"
+    line: "node_exporter['enable'] = false"
+    create: yes
+
+- name: Whitelist monitoring subnet for metrics scraping
+  ansible.builtin.lineinfile:
+    path: /etc/gitlab/gitlab.rb
+    regexp: "^gitlab_rails\\['monitoring_whitelist'\\]"
+    line: "gitlab_rails['monitoring_whitelist'] = ['{{ monitoring_subnet }}', '127.0.0.0/8']"
+    create: yes
+
+- name: Enable Prometheus metrics collection in Rails
+  ansible.builtin.lineinfile:
+    path: /etc/gitlab/gitlab.rb
+    regexp: "^gitlab_rails\\['prometheus_metrics_enabled'\\]"
+    line: "gitlab_rails['prometheus_metrics_enabled'] = true"
+    create: yes
+
+- name: Enable Puma Web Exporter
+  ansible.builtin.lineinfile:
+    path: /etc/gitlab/gitlab.rb
+    regexp: "^puma\\['exporter_enabled'\\]"
+    line: "puma['exporter_enabled'] = true"
+    create: yes
+
+- name: Set Puma exporter listen address
+  ansible.builtin.lineinfile:
+    path: /etc/gitlab/gitlab.rb
+    regexp: "^puma\\['exporter_address'\\]"
+    line: "puma['exporter_address'] = \"0.0.0.0\""
+    create: yes
+
+- name: Set Puma exporter port
+  ansible.builtin.lineinfile:
+    path: /etc/gitlab/gitlab.rb
+    regexp: "^puma\\['exporter_port'\\]"
+    line: "puma['exporter_port'] = {{ puma_exporter_port }}"
+    create: yes
+
+- name: Disable gitlab-kas (not using Kubernetes agent features)
+  ansible.builtin.lineinfile:
+    path: /etc/gitlab/gitlab.rb
+    regexp: "^gitlab_kas\\['enable'\\]"
+    line: "gitlab_kas['enable'] = false"
+    create: yes
+
+- name: Reconfigure GitLab
+  ansible.builtin.command: gitlab-ctl reconfigure
+  timeout: 600

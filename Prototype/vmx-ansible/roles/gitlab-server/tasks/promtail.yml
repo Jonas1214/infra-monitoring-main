@@ -1,0 +1,39 @@
+---
+- name: Install acl package for filesystem ACL support
+  ansible.builtin.apt:
+    name: acl
+    state: present
+
+- name: Grant promtail traverse + read access to GitLab log directories
+  ansible.posix.acl:
+    path: "{{ item }}"
+    entity: promtail
+    etype: user
+    permissions: rX
+    state: present
+    recursive: yes
+  loop: "{{ promtail_acl_traverse_dirs }}"
+
+- name: Ensure ACL mask on GitLab log directories allows promtail ACE to be effective
+  ansible.posix.acl:
+    path: "{{ item }}"
+    etype: mask
+    permissions: r-x
+    state: present
+  loop: "{{ promtail_acl_traverse_dirs }}"
+
+- name: Set default ACL so new log files are also readable by promtail
+  ansible.posix.acl:
+    path: "{{ item }}"
+    entity: promtail
+    etype: user
+    permissions: rX
+    default: yes
+    state: present
+  loop: "{{ promtail_acl_default_dirs }}"
+
+- name: Deploy Promtail config with GitLab log paths
+  ansible.builtin.template:
+    src: promtail-config.yml.j2
+    dest: /etc/promtail/config.yml
+  notify: Restart Promtail

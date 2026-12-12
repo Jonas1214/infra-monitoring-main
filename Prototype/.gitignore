@@ -1,0 +1,42 @@
+# .gitignore for the ALM monitoring prototype
+
+# --- Filled-in copies of the pkrvars templates (real passwords/tokens) ---
+*.local.pkrvars.hcl
+*.auto.pkrvars.hcl
+.env
+
+# --- Packer: VM images, caches, logs ---
+builds/
+output-*/
+packer_cache/
+packer.log
+crash.log
+
+
+*.vmdk
+*.vmem
+*.vmsn
+*.vmss
+*.vmsd
+*.nvram
+*.lck/
+vmware*.log
+*.iso
+
+# --- Run state of the test scripts ---
+*-state.json
+
+# --- Ansible / Python ---
+*.retry
+__pycache__/
+
+# --- OS and editor ---
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# not part of the published repository
+Initial_Research/
+Logs-Overview.md

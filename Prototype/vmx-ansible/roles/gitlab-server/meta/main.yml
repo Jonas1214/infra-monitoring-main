@@ -1,0 +1,16 @@
+---
+galaxy_info:
+  role_name: gitlab_server
+  description: Install and configure GitLab CE with Prometheus monitoring and Promtail log shipping
+  license: MIT
+  min_ansible_version: "2.10"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+  galaxy_tags:
+    - gitlab
+    - monitoring
+    - promtail
+
+dependencies: []

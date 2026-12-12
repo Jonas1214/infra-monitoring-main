@@ -1,0 +1,16 @@
+[Unit]
+Description=Ephemeral runner first-boot identity setup
+After=network-online.target
+Wants=network-online.target
+# Must complete before the services whose config it rewrites
+Before=gitlab-runner.service promtail.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/runner-firstboot.sh
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

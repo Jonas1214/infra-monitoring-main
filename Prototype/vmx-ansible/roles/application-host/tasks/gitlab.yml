@@ -1,0 +1,78 @@
+---
+- name: Create demo-app project in GitLab
+  ansible.builtin.uri:
+    url: "http://{{ gitlab_ip }}/api/v4/projects"
+    method: POST
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_root_password }}"
+    body_format: json
+    body:
+      name: "demo-app"
+      visibility: "internal"
+      initialize_with_readme: false
+    status_code: [201, 400]
+
+- name: Configure git identity for packer user
+  become: yes
+  become_user: "{{ demo_app_user }}"
+  community.general.git_config:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    scope: global
+  loop: "{{ git_config_entries }}"
+
+- name: Initialize git repository
+  become: yes
+  become_user: "{{ demo_app_user }}"
+  ansible.builtin.command: git init
+  args:
+    chdir: "{{ demo_app_dir }}"
+    creates: "{{ demo_app_dir }}/.git"
+
+- name: Stage all files
+  become: yes
+  become_user: "{{ demo_app_user }}"
+  ansible.builtin.command: git add .
+  args:
+    chdir: "{{ demo_app_dir }}"
+  changed_when: true
+
+- name: Create initial commit
+  become: yes
+  become_user: "{{ demo_app_user }}"
+  ansible.builtin.command: git commit -m "Initial commit"
+  args:
+    chdir: "{{ demo_app_dir }}"
+  register: git_commit
+  failed_when: git_commit.rc != 0 and "nothing to commit" not in git_commit.stdout
+  changed_when: "'master' in git_commit.stdout"
+
+- name: Add GitLab remote
+  become: yes
+  become_user: "{{ demo_app_user }}"
+  ansible.builtin.command: >
+    git remote add origin
+    http://root:{{ gitlab_root_password }}@{{ gitlab_ip }}/root/demo-app.git
+  args:
+    chdir: "{{ demo_app_dir }}"
+  register: remote_result
+  failed_when: remote_result.rc != 0 and "already exists" not in remote_result.stderr
+  changed_when: remote_result.rc == 0
+
+- name: Unprotect master branch to allow force push
+  ansible.builtin.uri:
+    url: "http://{{ gitlab_ip }}/api/v4/projects/root%2Fdemo-app/protected_branches/master"
+    method: DELETE
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_root_password }}"
+    status_code: [204, 404]
+
+- name: Push to GitLab
+  become: yes
+  become_user: "{{ demo_app_user }}"
+  ansible.builtin.command: git push --force -u origin master
+  args:
+    chdir: "{{ demo_app_dir }}"
+  register: git_push
+  failed_when: git_push.rc != 0 and "Everything up-to-date" not in git_push.stderr
+  changed_when: git_push.rc == 0

@@ -1,0 +1,172 @@
+{% raw %}
+groups:
+  - name: infrastructure
+    rules:
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+
+      - alert: DiskAlmostFull
+        expr: 100 - ((node_filesystem_avail_bytes{fstype=~"ext4|xfs", mountpoint!~"/boot.*"} / node_filesystem_size_bytes{fstype=~"ext4|xfs", mountpoint!~"/boot.*"}) * 100) > 85
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk almost full on {{ $labels.instance }}"
+
+      - alert: DiskCritical
+        expr: 100 - ((node_filesystem_avail_bytes{fstype=~"ext4|xfs", mountpoint!~"/boot.*"} / node_filesystem_size_bytes{fstype=~"ext4|xfs", mountpoint!~"/boot.*"}) * 100) > 95
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Disk critical on {{ $labels.instance }}"
+
+      - alert: NodeExporterDown
+        expr: up{job!~".*-ephemeral"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node Exporter down on {{ $labels.instance }}"
+
+      - alert: HighMemoryUsage
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+
+      - alert: MemoryCritical
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 95
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical memory usage on {{ $labels.instance }}"
+
+  - name: gitlab-web-exporter
+    rules:
+      - alert: GitLabWebExporterDown
+        expr: up{job="gitlab-web-exporter"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GitLab Web Exporter is unreachable"
+          description: "Prometheus cannot scrape the Web Exporter on port 8083 for >2 min. All application-layer metrics are missing."
+
+      - alert: GitLabHighQueueDuration
+        expr: >
+          histogram_quantile(0.99,
+            sum(rate(gitlab_rails_queue_duration_seconds_bucket{job="gitlab-web-exporter"}[5m])) by (le)
+          ) > 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GitLab request queue duration p99 > 1s"
+          description: "Requests are waiting >1s before a Puma thread accepts them. puma_queued_connections will show 0 (known bug). This is the real saturation signal."
+
+      - alert: GitLabHighErrorRate
+        expr: >
+          sum(rate(http_requests_total{job="gitlab-web-exporter", status=~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total{job="gitlab-web-exporter"}[5m]))
+          > 0.01
+        for: 3m
+        labels:
+          severity: critical
+                annotations:
+          summary: "GitLab 5xx error rate above 1%"
+          description: >
+            Server error rate has exceeded 1% for 3 minutes. Exception class,
+            cause chain (exception.cause_class), and correlation_id are logged
+            inline in api_json.log and production_json.log. Note that
+            exceptions_json.log is not reliably created (see protocol W4).
+
+      - alert: GitLabDBPoolWaiting
+        expr: gitlab_database_connection_pool_waiting{job="gitlab-web-exporter"} > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GitLab DB connection pool has waiting threads"
+          description: "Rails threads are blocked waiting for a DB connection. DB saturation is likely; consider increasing the connection pool size or investigating slow queries."
+
+  - name: ephemeral-runner-fleet
+    rules:
+
+      - alert: EphemeralRunnerFleetSaturated
+        expr: >
+          count(gitlab_runner_jobs{job="runner-ephemeral", state="running"} >= 1)
+          == count(up{job="runner-ephemeral"} == 1)
+          and count(up{job="runner-ephemeral"} == 1) > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "All {{ $value }} ephemeral runners are executing jobs"
+          description: >
+            Every healthy runner holds a job. With concurrent = 1, the fleet
+            is at capacity and further pipelines queue.
+
+      # Fires when the job produces no series at all (no file_sd entries),
+      # or when every registered target is unreachable (up == 0).
+      # absent() on a filtered expression is the correct pattern: if
+      # up{...} == 1 matches nothing (empty set), absent() returns 1.
+      # count(up{...} == 1) == 0 does NOT work — count() over an empty set
+      # returns empty rather than 0, so the == 0 comparison never matches.
+      - alert: EphemeralRunnerFleetEmpty
+        expr: absent(up{job="node-runner-ephemeral"} == 1)
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No ephemeral runners visible to Prometheus"
+          description: >
+            Either no runners are registered in file_sd, or all registered
+            runners are unreachable. CI jobs requiring ephemeral runners
+            will queue immediately.
+
+      # Only fires when some runners are registered but none are healthy.
+      # 'unless' avoids the empty-set problem: count(== 1) over no healthy
+      # runners returns empty, so count(== 1) == 0 would never match.
+      # Instead: give me any registered runner (count > 0) UNLESS at least
+      # one is healthy (count(== 1) >= 1). When the right side is empty
+      # (no healthy runners), unless returns the left side — alert fires.
+      - alert: EphemeralRunnerFleetBelowMinimum
+        expr: >
+          count(up{job="node-runner-ephemeral"}) > 0
+          unless count(up{job="node-runner-ephemeral"} == 1) >= 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Ephemeral runners registered but none healthy"
+          description: >
+            Every runner registered in file_sd is unreachable. Distinguishes a
+            fleet that died from one that was never provisioned.
+
+      # A runner is registered in file_sd but not responding.
+      # Indicates the VM died without the deregister step running.
+      # Resolves when the file_sd entry is removed via runner-lifecycle.sh deregister.
+      - alert: EphemeralRunnerZombie
+        expr: up{job="node-runner-ephemeral"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Zombie runner: {{ $labels.runner_name }}"
+          description: >
+            Runner is registered in Prometheus but not scraping.
+            The VM likely crashed or was hard-stopped without deregistration.
+            Investigate, then run: runner-lifecycle.sh deregister {{ $labels.runner_name }}
+{% endraw %}
+# MemAvailable accounts for memory that can be reclaimed if needed,
+# avoiding false positives on systems with aggressive caching.

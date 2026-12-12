@@ -1,0 +1,6 @@
+---
+- name: Deploy Promtail config with application log paths
+  ansible.builtin.template:
+    src: promtail-config.yml.j2
+    dest: /etc/promtail/config.yml
+  notify: Restart Promtail

@@ -1,0 +1,17 @@
+---
+docker_dependencies:
+  - ca-certificates
+  - curl
+  - git
+
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-compose-plugin
+
+git_config_entries:
+  - { name: "user.name",          value: "Packer" }
+  - { name: "user.email",         value: "packer@example.com" }
+  - { name: "safe.directory",     value: "{{ demo_app_dir }}" }
+  - { name: "init.defaultBranch", value: "master" }

@@ -1,0 +1,6 @@
+Line limit: 1000
+Total bytes processed: "878  kB"
+Common labels: {"detected_level":"info","duration_s":"26.371611505997862","filename":"/var/log/gitlab/gitlab-rails/application_json.log","host":"gitlab-server","job":"gitlab-rails-json","message":"Application boot finished","runtime":"puma","service_name":"gitlab-rails-json","severity":"INFO","severity_extracted":"INFO","time":"2026-04-27T12:16:15.806Z"}
+
+
+1777292175806	2026-04-27T12:16:15.806Z	{"severity":"INFO","time":"2026-04-27T12:16:15.806Z","message":"Application boot finished","runtime":"puma","duration_s":26.371611505997862}

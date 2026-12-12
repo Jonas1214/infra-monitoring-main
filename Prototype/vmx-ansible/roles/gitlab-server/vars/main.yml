@@ -1,0 +1,7 @@
+---
+gitlab_dependencies:
+  - curl
+  - ca-certificates
+  - tzdata
+  - perl
+  - openssh-server

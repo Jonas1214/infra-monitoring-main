@@ -1,0 +1,16 @@
+---
+galaxy_info:
+  role_name: application_host
+  description: Deploy a Docker-based demo application and push it to GitLab
+  license: MIT
+  min_ansible_version: "2.10"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+  galaxy_tags:
+    - docker
+    - gitlab
+    - demo
+
+dependencies: []

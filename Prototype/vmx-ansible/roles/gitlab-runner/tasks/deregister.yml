@@ -1,0 +1,25 @@
+# tasks/deregister.yml
+# Install a systemd drop-in so that every time the gitlab-runner service stops
+# (including system shutdown) the runner deregisters itself from GitLab.
+# Without this, each power-off of an ephemeral VM leaves a permanently stale
+# offline runner record in the GitLab admin panel.
+---
+- name: Create gitlab-runner systemd drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/gitlab-runner.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Deploy deregister-on-stop drop-in
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/gitlab-runner.service.d/deregister.conf
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      [Service]
+      ExecStopPost=/usr/bin/gitlab-runner unregister --all-runners
+      ExecStopPost=/usr/local/bin/runner-deregister.sh
+  notify: Reload systemd daemon

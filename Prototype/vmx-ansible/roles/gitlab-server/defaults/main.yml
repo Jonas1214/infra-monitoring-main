@@ -1,0 +1,43 @@
+---
+# ── Puma Web Exporter ─────────────────────────────────────────────────────────
+
+puma_exporter_port: 8083
+
+# Subnet allowed to scrape /-/metrics (used in monitoring_whitelist)
+monitoring_subnet: "192.168.133.0/24"
+
+# ── Firewall ───────────────────────────────────────────────────────────────────
+
+ufw_allowed_ports:
+  - { port: '80',   proto: 'tcp' }  # GitLab HTTP
+  - { port: '443',  proto: 'tcp' }  # GitLab HTTPS
+  - { port: '22',   proto: 'tcp' }  # SSH
+  - { port: '8083', proto: 'tcp' }  # Puma Web Exporter
+
+# ── Promtail ACL ───────────────────────────────────────────────────────────────
+
+promtail_acl_traverse_dirs:
+  - /var/log/gitlab
+  - /var/log/gitlab/nginx
+  - /var/log/gitlab/gitlab-rails
+  - /var/log/gitlab/puma
+  - /var/log/gitlab/gitaly
+  - /var/log/gitlab/gitlab-workhorse
+  - /var/log/gitlab/redis
+  - /var/log/gitlab/postgresql
+  - /var/log/gitlab/sidekiq
+  - /var/log/gitlab/logrotate
+  - /var/log/gitlab/gitlab-exporter
+
+promtail_acl_default_dirs:
+  - /var/log/gitlab
+  - /var/log/gitlab/nginx
+  - /var/log/gitlab/gitlab-rails
+  - /var/log/gitlab/puma
+  - /var/log/gitlab/gitaly
+  - /var/log/gitlab/gitlab-workhorse
+  - /var/log/gitlab/redis
+  - /var/log/gitlab/postgresql
+  - /var/log/gitlab/sidekiq
+  - /var/log/gitlab/logrotate
+  - /var/log/gitlab/gitlab-exporter

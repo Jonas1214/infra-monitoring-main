@@ -1,0 +1,52 @@
+global:
+  scrape_interval: {{ prometheus_scrape_interval }}
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+rule_files:
+  - 'alert_rules.yml'
+
+scrape_configs:
+  - job_name: 'node-vm1-gitlab'
+    static_configs:
+      - targets: ['{{ gitlab_host }}:{{ node_exporter_port }}']
+
+  - job_name: 'node-vm2-runner'
+    static_configs:
+      - targets: ['{{ runner_host }}:{{ node_exporter_port }}']
+
+  - job_name: 'node-runner-ephemeral'
+    file_sd_configs:
+      - files:
+          - '/etc/prometheus/file_sd/*.json'
+        refresh_interval: 15s
+
+  - job_name: 'runner-ephemeral'
+    file_sd_configs:
+      - files:
+          - '/etc/prometheus/file_sd/runner_metrics/*.json'
+        refresh_interval: 15s
+
+  - job_name: 'node-vm3-app'
+    static_configs:
+      - targets: ['{{ app_host }}:{{ node_exporter_port }}']
+
+  - job_name: 'node-vm4-monitoring'
+    static_configs:
+      - targets: ['{{ loki_ip }}:{{ node_exporter_port }}']
+
+  - job_name: 'gitlab'
+    metrics_path: '/-/metrics'
+    static_configs:
+      - targets: ['{{ gitlab_host }}:80']
+
+  - job_name: 'gitlab-web-exporter'
+    metrics_path: '/metrics'
+    scrape_interval: {{ prometheus_scrape_interval }}
+    static_configs:
+      - targets: ['{{ gitlab_host }}:{{ puma_exporter_port }}']
+        labels:
+          instance: 'gitlab-server'

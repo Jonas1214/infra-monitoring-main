@@ -1,0 +1,71 @@
+---
+- name: Install unzip
+  ansible.builtin.apt:
+    name: unzip
+    state: present
+    update_cache: yes
+
+- name: Create promtail user
+  ansible.builtin.user:
+    name: promtail
+    shell: /usr/sbin/nologin
+    system: true
+    create_home: false
+    groups: adm
+    append: yes
+
+- name: Download Promtail
+  ansible.builtin.get_url:
+    url: "{{ promtail_download_url }}"
+    dest: /tmp/promtail.zip
+    mode: '0644'
+
+- name: Extract Promtail
+  ansible.builtin.unarchive:
+    src: /tmp/promtail.zip
+    dest: /tmp/
+    remote_src: true
+
+- name: Install Promtail binary
+  ansible.builtin.copy:
+    src: /tmp/promtail-linux-amd64
+    dest: /usr/local/bin/promtail
+    owner: root
+    group: root
+    mode: '0755'
+    remote_src: true
+
+- name: Create Promtail config directory
+  ansible.builtin.file:
+    path: /etc/promtail
+    state: directory
+    mode: '0755'
+
+- name: Deploy Promtail config
+  ansible.builtin.template:
+    src: promtail-config.yml.j2
+    dest: /etc/promtail/config.yml
+  notify: Restart promtail
+
+- name: Deploy Promtail systemd service
+  ansible.builtin.copy:
+    src: promtail.service
+    dest: /etc/systemd/system/promtail.service
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Enable and start Promtail
+  ansible.builtin.systemd:
+    name: promtail
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Cleanup Promtail archive and extracted binary
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/promtail.zip
+    - /tmp/promtail-linux-amd64

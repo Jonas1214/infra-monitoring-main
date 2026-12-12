@@ -1,0 +1,11 @@
+source_path             = "../iso-autoinstall/builds/gitlab-runner/gitlab-runner.vmx"
+vm_name                 = "gitlab-runner-ephemeral"
+vm_role                 = "gitlab-runner"
+gitlab_runner_ephemeral = "true"
+promtail_host_label     = "gitlab-runner-ephemeral"   # build-time placeholder; overwritten at runtime by runner-firstboot.sh
+loki_ip                 = "192.168.18.129"
+ssh_password = "CHANGE_ME"
+headless     = true
+gitlab_ip              = "192.168.18.130"
+gitlab_root_password   = "CHANGE_ME"
+gitlab_runner_description = "ephemeral-runner"

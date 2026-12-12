@@ -1,0 +1,21 @@
+stages:
+  - build
+  - deploy
+
+build:
+  stage: build
+  script:
+    - echo "Building Docker image..."
+    - docker build -t demo-app:latest .
+    - echo "Build complete"
+
+deploy:
+  stage: deploy
+  script:
+    - echo "Deploying application..."
+    - docker stop demo-app || true
+    - docker rm demo-app || true
+    - docker run -d --name demo-app -p 8081:80 demo-app:latest
+    - echo "Deployed at http://$(hostname -I | awk '{print $1}'):8081"
+  only:
+    - master

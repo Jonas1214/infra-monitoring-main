@@ -1,0 +1,26 @@
+# defaults/main.yml
+---
+gitlab_runner_url: "http://{{ gitlab_ip }}/"
+gitlab_runner_registration_token: ""
+gitlab_runner_token: ""
+gitlab_runner_executor: "shell"
+gitlab_runner_description: "ansible-registered-runner"
+gitlab_runner_tags: []
+gitlab_runner_concurrent: 1
+gitlab_runner_run_untagged: true
+gitlab_runner_locked: false
+gitlab_runner_package_version: present
+
+# Docker
+gitlab_runner_install_docker: true
+
+# GitLab API registration
+# Packer passes gitlab_root_password as the extra-var; bridge it here so
+# registration tasks can use a semantically correct name.
+gitlab_ip: ""
+gitlab_api_token: "{{ gitlab_root_password | default('') }}"
+
+# Set to true for ephemeral runner images.
+# Skips build-time registration and installs a first-boot service that
+# registers a fresh runner on every VM power-on with a MAC-derived unique name.
+gitlab_runner_ephemeral: false

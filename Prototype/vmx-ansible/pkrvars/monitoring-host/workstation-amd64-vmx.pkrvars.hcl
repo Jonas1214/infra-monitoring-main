@@ -1,0 +1,10 @@
+source_path  = "../iso-autoinstall/builds/monitoring-host/monitoring-host.vmx"
+vm_name      = "monitoring-host"
+vm_role      = "monitoring-host"
+loki_ip      = "192.168.18.129"
+ssh_password = "CHANGE_ME"
+headless     = true
+gitlab_ip            = "192.168.18.130"
+gitlab_root_password = "CHANGE_ME"
+alertmanager_gitlab_webhook_url = "CHANGE_ME"
+alertmanager_gitlab_auth_key    = "CHANGE_ME"

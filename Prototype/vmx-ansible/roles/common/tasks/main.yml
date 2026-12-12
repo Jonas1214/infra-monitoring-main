@@ -1,0 +1,12 @@
+---
+- name: Configure time synchronisation
+  ansible.builtin.include_tasks: timesync.yml
+
+- name: Install Node Exporter
+  ansible.builtin.include_tasks: node_exporter.yml
+
+- name: Install Promtail
+  ansible.builtin.include_tasks: promtail.yml
+
+- name: Configure firewall and /etc/hosts
+  ansible.builtin.include_tasks: firewall.yml

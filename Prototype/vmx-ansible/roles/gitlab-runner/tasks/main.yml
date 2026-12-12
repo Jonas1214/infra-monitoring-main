@@ -1,0 +1,23 @@
+---
+- name: Install Docker
+  ansible.builtin.include_tasks: docker.yml
+  when: gitlab_runner_install_docker | bool
+
+- name: Install GitLab Runner
+  ansible.builtin.include_tasks: install.yml
+
+- name: Register runner via API
+  ansible.builtin.include_tasks: register.yml
+  when: gitlab_api_token | length > 0 and not (gitlab_runner_ephemeral | bool)
+
+- name: Install first-boot identity service (ephemeral runner only)
+  ansible.builtin.include_tasks: ephemeral_firstboot.yml
+  when: gitlab_runner_ephemeral | bool
+
+- name: Install deregister-on-stop drop-in
+  ansible.builtin.include_tasks: deregister.yml
+  when: gitlab_runner_ephemeral | bool
+
+- name: Configure firewall
+  ansible.builtin.include_tasks: firewall.yml
+  

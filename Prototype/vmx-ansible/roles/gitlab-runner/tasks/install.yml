@@ -1,0 +1,37 @@
+# tasks/install.yml
+---
+- name: Install prerequisites
+  ansible.builtin.apt:
+    name: [apt-transport-https, ca-certificates, curl, gnupg]
+    state: present
+
+- name: Add GitLab Runner GPG key
+  ansible.builtin.get_url:
+    url: https://packages.gitlab.com/runner/gitlab-runner/gpgkey
+    dest: /etc/apt/keyrings/runner_gitlab-runner-archive-keyring.asc
+    mode: '0644'
+
+- name: Add GitLab Runner APT repository
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/etc/apt/keyrings/runner_gitlab-runner-archive-keyring.asc] https://packages.gitlab.com/runner/gitlab-runner/ubuntu/ {{ ansible_distribution_release }} main"
+    filename: runner_gitlab-runner
+    state: present
+
+- name: Install gitlab-runner package
+  ansible.builtin.apt:
+    name: gitlab-runner
+    state: "{{ gitlab_runner_package_version }}"
+    update_cache: true
+
+- name: Add gitlab-runner user to docker group
+  ansible.builtin.user:
+    name: gitlab-runner
+    groups: docker
+    append: true
+  when: gitlab_runner_install_docker | bool
+
+- name: Enable gitlab-runner (do not start during Packer build)
+  ansible.builtin.systemd:
+    name: gitlab-runner
+    enabled: true
+    daemon_reload: true

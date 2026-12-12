@@ -1,0 +1,16 @@
+---
+- name: Common setup for all VMs
+  hosts: 127.0.0.1
+  connection: local
+  become: true
+
+  roles:
+    - common
+
+- name: Role-specific setup
+  hosts: 127.0.0.1
+  connection: local
+  become: true
+
+  roles:
+    - "{{ vm_role }}"

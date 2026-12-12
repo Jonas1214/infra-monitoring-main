@@ -1,0 +1,10 @@
+# Failing job to test ephemeral runners
+trace-test-job:
+  script:
+    - echo "START $(date --iso-8601=seconds) runner=$CI_RUNNER_DESCRIPTION"
+    # Generate visible CPU load for 60 s
+    - stress-ng --cpu 1 --timeout 60s
+    # Force a failure with a non-zero exit
+    - echo "FAIL $(date --iso-8601=seconds)"
+    - exit 1
+  timeout: 5 minutes

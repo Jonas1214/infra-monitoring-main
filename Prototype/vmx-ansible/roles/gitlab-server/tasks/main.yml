@@ -1,0 +1,12 @@
+---
+- name: Install GitLab CE
+  ansible.builtin.include_tasks: install.yml
+
+- name: Configure GitLab
+  ansible.builtin.include_tasks: configure.yml
+
+- name: Configure firewall
+  ansible.builtin.include_tasks: firewall.yml
+
+- name: Configure Promtail for GitLab logs
+  ansible.builtin.include_tasks: promtail.yml

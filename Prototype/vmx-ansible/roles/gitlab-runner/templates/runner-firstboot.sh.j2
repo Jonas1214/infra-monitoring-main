@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# runner-firstboot.sh — runs once on first boot of an ephemeral runner clone.
+# Managed by Ansible (runner-firstboot.service). Do not edit by hand.
+set -euo pipefail
+
+# ── 1. Derive unique identity from primary NIC MAC address ────────────────────
+PRIMARY_IF=$(ip -o link show | awk -F': ' '!/^[0-9]+: lo/{print $2; exit}')
+MAC=$(cat "/sys/class/net/${PRIMARY_IF}/address" | tr -d ':')
+INSTANCE_NAME="ephemeral-${MAC}"
+LOKI_IP="{{ loki_ip }}"
+
+echo "[firstboot] Identity: ${INSTANCE_NAME} (interface: ${PRIMARY_IF})"
+
+# ── 2. Rewrite Promtail config with unique host label ─────────────────────────
+cat > /etc/promtail/config.yml <<PROMTAIL_CONFIG
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://${LOKI_IP}:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: system
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: system-logs
+          host: ${INSTANCE_NAME}
+          __path__: /var/log/{syslog,auth.log,kern.log,dpkg.log}
+    pipeline_stages:
+      - static_labels:
+          hostname: "${INSTANCE_NAME}"
+
+  - job_name: journal
+    journal:
+      max_age: 12h
+      labels:
+        job: systemd-journal
+        host: ${INSTANCE_NAME}
+    pipeline_stages:
+      - static_labels:
+          hostname: "${INSTANCE_NAME}"
+    relabel_configs:
+      - source_labels: [__journal__systemd_unit]
+        target_label: unit
+PROMTAIL_CONFIG
+
+echo "[firstboot] Promtail config written."
+
+# ── 3. Register this clone as a GitLab runner ────────────────────────────────
+GITLAB_URL="http://{{ gitlab_ip }}/"
+GITLAB_API_TOKEN="{{ gitlab_api_token }}"
+
+echo "[firstboot] Requesting runner token from GitLab API..."
+RESPONSE=$(curl --silent --fail --show-error \
+  --request POST \
+  --header "PRIVATE-TOKEN: ${GITLAB_API_TOKEN}" \
+  --header "Content-Type: application/json" \
+  --data "{
+    \"runner_type\": \"instance_type\",
+    \"description\": \"{{ gitlab_runner_description }}-${INSTANCE_NAME}\",
+    \"run_untagged\": true
+  }" \
+  "${GITLAB_URL}api/v4/user/runners")
+
+RUNNER_TOKEN=$(echo "${RESPONSE}" | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
+
+if [ -z "${RUNNER_TOKEN}" ]; then
+  echo "[firstboot] ERROR: Failed to obtain runner token from GitLab API." >&2
+  exit 1
+fi
+
+echo "[firstboot] Registering runner with gitlab-runner CLI..."
+gitlab-runner register \
+  --non-interactive \
+  --url "${GITLAB_URL}" \
+  --token "${RUNNER_TOKEN}" \
+  --executor "{{ gitlab_runner_executor }}" \
+  --description "{{ gitlab_runner_description }}-${INSTANCE_NAME}"
+
+echo "[firstboot] Runner registered successfully as ${INSTANCE_NAME}."
+
+# ── 4. Enable runner metrics endpoint and enforce concurrent = 1 ─────────────
+# Insert listen_address before the first TOML table header so it is at root
+# scope. Inserting before [[runners]] would place it inside [session_server]
+# (which precedes [[runners]]), causing gitlab-runner to fatal on start-up with
+# "Failed to create session server – no valid address provided".
+sed -i '0,/^\[/s/^\[/listen_address = ":9252"\n[/' /etc/gitlab-runner/config.toml
+echo "[firstboot] Metrics endpoint enabled on :9252."
+
+# Ensure the golden image didn't leave a concurrent value higher than 1.
+# With concurrent > 1, all queued jobs fit into a single runner and no
+# saturation is visible on the dashboard.
+sed -i 's/^concurrent = .*/concurrent = 1/' /etc/gitlab-runner/config.toml
+echo "[firstboot] Enforced concurrent = 1."
+
+# ── 5. Register with Prometheus file_sd on monitoring host ────────────────────
+MY_IP=$(ip -o addr show dev "${PRIMARY_IF}" | awk '/inet / {split($4,a,"/"); print a[1]; exit}')
+MONITORING_IP="{{ loki_ip }}"
+MONITORING_PASSWORD="{{ ansible_become_password }}"
+
+if sshpass -p "${MONITORING_PASSWORD}" \
+     ssh -o StrictHostKeyChecking=no -o ConnectTimeout=10 \
+     packer@${MONITORING_IP} \
+     "sudo /usr/local/bin/runner-lifecycle.sh register ${INSTANCE_NAME} ${MY_IP}:9100"; then
+  echo "[firstboot] Registered ${INSTANCE_NAME} (${MY_IP}) with Prometheus file_sd."
+else
+  echo "[firstboot] WARNING: Could not register with monitoring host — metrics won't be scraped until this runner is registered manually." >&2
+fi

@@ -1,0 +1,18 @@
+---
+docker_dependencies:
+  - ca-certificates
+  - curl
+
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-compose-plugin
+
+monitoring_subdirs:
+  - "{{ monitoring_base_dir }}"
+  - "{{ monitoring_base_dir }}/prometheus"
+  - "{{ monitoring_base_dir }}/prometheus/file_sd"
+  - "{{ monitoring_base_dir }}/prometheus/file_sd/runner_metrics"
+  - "{{ monitoring_base_dir }}/loki"
+  - "{{ monitoring_base_dir }}/alertmanager"

@@ -1,0 +1,5 @@
+---
+- name: Restart monitoring stack
+  ansible.builtin.shell: docker compose up -d
+  args:
+    chdir: "{{ monitoring_base_dir }}"

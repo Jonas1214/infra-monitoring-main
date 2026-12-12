@@ -1,0 +1,61 @@
+---
+- name: Create monitoring directory structure
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+  loop: "{{ monitoring_subdirs }}"
+
+- name: Deploy Prometheus config
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ monitoring_base_dir }}/prometheus/prometheus.yml"
+  notify: Restart monitoring stack
+
+- name: Deploy Prometheus alert rules
+  ansible.builtin.template:
+    src: alert_rules.yml.j2
+    dest: "{{ monitoring_base_dir }}/prometheus/alert_rules.yml"
+  notify: Restart monitoring stack
+
+- name: Deploy Loki config
+  ansible.builtin.template:
+    src: loki-config.yml.j2
+    dest: "{{ monitoring_base_dir }}/loki/loki-config.yml"
+  notify: Restart monitoring stack
+
+- name: Deploy Alertmanager config
+  ansible.builtin.template:
+    src: alertmanager.yml.j2
+    dest: "{{ monitoring_base_dir }}/alertmanager/alertmanager.yml"
+  notify: Restart monitoring stack
+
+- name: Create Grafana provisioning directory
+  ansible.builtin.file:
+    path: "{{ monitoring_base_dir }}/grafana/provisioning/datasources"
+    state: directory
+
+- name: Deploy Grafana datasources config
+  ansible.builtin.template:
+    src: datasources.yml.j2
+    dest: "{{ monitoring_base_dir }}/grafana/provisioning/datasources/datasources.yml"
+  notify: Restart monitoring stack
+
+- name: Deploy Docker Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ monitoring_base_dir }}/docker-compose.yml"
+  notify: Restart monitoring stack
+
+- name: Deploy runner-lifecycle.sh
+  ansible.builtin.copy:
+    src: runner-lifecycle.sh
+    dest: /usr/local/bin/runner-lifecycle.sh
+    mode: '0755'
+
+- name: Allow packer user to run runner-lifecycle.sh without password
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/runner-lifecycle
+    content: "packer ALL=(root) NOPASSWD: /usr/local/bin/runner-lifecycle.sh\n"
+    mode: '0440'
+    validate: /usr/sbin/visudo -cf %s

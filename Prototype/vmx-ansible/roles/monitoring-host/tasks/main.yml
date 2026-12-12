@@ -1,0 +1,12 @@
+---
+- name: Install Docker
+  ansible.builtin.include_tasks: docker.yml
+
+- name: Deploy monitoring configuration
+  ansible.builtin.include_tasks: configure.yml
+
+- name: Configure firewall
+  ansible.builtin.include_tasks: firewall.yml
+
+- name: Start monitoring stack
+  ansible.builtin.include_tasks: stack.yml

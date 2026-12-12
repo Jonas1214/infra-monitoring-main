@@ -1,0 +1,26 @@
+# tasks/register.yml
+---
+- name: Create runner via GitLab API
+  ansible.builtin.uri:
+    url: "http://{{ gitlab_ip }}/api/v4/user/runners"
+    method: POST
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_api_token }}"
+    body_format: json
+    body:
+      runner_type: "instance_type"
+      description: "{{ gitlab_runner_description }}"
+      tag_list: "{{ gitlab_runner_tags }}"
+      run_untagged: "{{ gitlab_runner_run_untagged }}"
+    status_code: [201]
+  register: runner_create
+
+- name: Register runner with gitlab-runner CLI
+  ansible.builtin.command: >
+    gitlab-runner register
+    --non-interactive
+    --url "http://{{ gitlab_ip }}/"
+    --token "{{ runner_create.json.token }}"
+    --executor "{{ gitlab_runner_executor }}"
+    --description "{{ gitlab_runner_description }}"
+  notify: Restart gitlab-runner

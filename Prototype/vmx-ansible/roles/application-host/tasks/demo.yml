@@ -1,0 +1,29 @@
+---
+- name: Create demo app directory
+  ansible.builtin.file:
+    path: "{{ demo_app_dir }}"
+    state: directory
+    owner: "{{ demo_app_user }}"
+    group: "{{ demo_app_user }}"
+    mode: '0755'
+
+- name: Copy demo app index.html
+  ansible.builtin.copy:
+    src: index.html
+    dest: "{{ demo_app_dir }}/index.html"
+    owner: "{{ demo_app_user }}"
+    group: "{{ demo_app_user }}"
+
+- name: Copy demo app Dockerfile
+  ansible.builtin.copy:
+    src: Dockerfile
+    dest: "{{ demo_app_dir }}/Dockerfile"
+    owner: "{{ demo_app_user }}"
+    group: "{{ demo_app_user }}"
+
+- name: Copy .gitlab-ci.yml
+  ansible.builtin.copy:
+    src: gitlab-ci.yml
+    dest: "{{ demo_app_dir }}/.gitlab-ci.yml"
+    owner: "{{ demo_app_user }}"
+    group: "{{ demo_app_user }}"

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# runner-deregister.sh — called on shutdown by the gitlab-runner ExecStopPost
+# drop-in to remove this instance from Prometheus file_sd on the monitoring host.
+# Managed by Ansible. Do not edit by hand.
+set -uo pipefail
+
+PRIMARY_IF=$(ip -o link show | awk -F': ' '!/^[0-9]+: lo/{print $2; exit}')
+MAC=$(cat "/sys/class/net/${PRIMARY_IF}/address" | tr -d ':')
+INSTANCE_NAME="ephemeral-${MAC}"
+
+MONITORING_IP="{{ loki_ip }}"
+MONITORING_PASSWORD="{{ ansible_become_password }}"
+
+echo "[deregister] Removing ${INSTANCE_NAME} from Prometheus file_sd..."
+if sshpass -p "${MONITORING_PASSWORD}" \
+     ssh -o StrictHostKeyChecking=no -o ConnectTimeout=10 \
+     packer@${MONITORING_IP} \
+     "sudo /usr/local/bin/runner-lifecycle.sh deregister ${INSTANCE_NAME}"; then
+  echo "[deregister] ${INSTANCE_NAME} removed from Prometheus file_sd."
+else
+  echo "[deregister] WARNING: Could not deregister from monitoring host — stale file_sd entry may remain." >&2
+fi

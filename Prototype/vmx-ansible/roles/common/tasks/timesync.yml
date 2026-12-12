@@ -1,0 +1,58 @@
+---
+- name: Install time sync packages
+  ansible.builtin.apt:
+    name: "{{ timesync_packages }}"
+    state: present
+    update_cache: yes
+
+- name: Configure chrony (passive, no external NTP)
+  ansible.builtin.copy:
+    src: chrony.conf
+    dest: /etc/chrony/chrony.conf
+
+- name: Enable VMware host-to-guest time sync
+  ansible.builtin.command: vmware-toolbox-cmd timesync enable
+  ignore_errors: true
+
+- name: Start chrony
+  ansible.builtin.systemd:
+    name: chronyd
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Verify system time
+  ansible.builtin.command: date
+  register: time_check
+  changed_when: false
+
+- name: Show current system time
+  ansible.builtin.debug:
+    var: time_check.stdout
+
+- name: Deploy boot-time clock sync service
+  ansible.builtin.copy:
+    src: clock-sync-boot.service
+    dest: /etc/systemd/system/clock-sync-boot.service
+
+- name: Enable boot-time clock sync service
+  ansible.builtin.systemd:
+    name: clock-sync-boot.service
+    enabled: true
+    daemon_reload: true
+
+- name: Configure VMware to always sync clock on boot and resume
+  ansible.builtin.blockinfile:
+    path: /etc/vmware-tools/tools.conf
+    create: yes
+    block: |
+      [vmtools]
+      disable-tools-version = false
+
+      [guestinfo]
+
+      [time]
+      synchronize = true
+      period = 30
+      slewCorrection = true
+      syncOnResume = true

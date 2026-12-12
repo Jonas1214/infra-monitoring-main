@@ -1,0 +1,18 @@
+global:
+  resolve_timeout: {{ alertmanager_resolve_timeout }}
+
+route:
+  group_by: ['alertname', 'instance']
+  group_wait: {{ alertmanager_group_wait }}
+  group_interval: {{ alertmanager_group_interval }}
+  repeat_interval: {{ alertmanager_repeat_interval }}
+  receiver: 'gitlab'
+
+receivers:
+  - name: gitlab
+    webhook_configs:
+      - url: '{{ alertmanager_gitlab_webhook_url }}'
+        send_resolved: true
+        http_config:
+          authorization:
+            credentials: '{{ alertmanager_gitlab_auth_key }}'

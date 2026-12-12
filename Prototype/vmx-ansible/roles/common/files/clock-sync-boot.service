@@ -1,0 +1,16 @@
+[Unit]
+Description=Force VMware clock sync on every boot
+After=open-vm-tools.service
+Wants=open-vm-tools.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Toggle timesync to force an immediate push from the hypervisor
+ExecStart=/usr/bin/vmware-toolbox-cmd timesync disable
+ExecStartPost=/bin/sleep 1
+ExecStartPost=/usr/bin/vmware-toolbox-cmd timesync enable
+ExecStartPost=/bin/sleep 3
+
+[Install]
+WantedBy=multi-user.target
